@@ -10,16 +10,18 @@ class InMemoryWardrobeRepository implements WardrobeRepository {
   int _nextId = 1;
 
   @override
-  List<Garment> getAll() => List<Garment>.unmodifiable(_garments);
+  Future<List<Garment>> getAll() async =>
+      List<Garment>.unmodifiable(_garments);
 
   @override
-  Garment add({
+  Future<Garment> add({
     required String name,
     required String category,
     required String color,
     required String warmth,
     required String formality,
-  }) {
+    String? photoPath,
+  }) async {
     final garment = Garment(
       id: 'garment-${_nextId++}',
       name: name,
@@ -27,13 +29,14 @@ class InMemoryWardrobeRepository implements WardrobeRepository {
       color: color,
       warmth: warmth,
       formality: formality,
+      photoPath: photoPath,
     );
     _garments.add(garment);
     return garment;
   }
 
   @override
-  Garment update(Garment garment) {
+  Future<Garment> update(Garment garment) async {
     final index = _garments.indexWhere(
       (existingGarment) => existingGarment.id == garment.id,
     );

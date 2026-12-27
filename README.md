@@ -1,6 +1,6 @@
 # Clozt
 
-Mobile app built with Flutter that recommends daily outfits based on the user's wardrobe photos, local weather, and on-device calendar context.
+Mobile app built with Flutter. The current version lets users build a private wardrobe with garment photos, tags, editing, and laundry availability. Weather, calendar context, and AI outfit recommendations are planned next steps.
 
 ## Documentation
 

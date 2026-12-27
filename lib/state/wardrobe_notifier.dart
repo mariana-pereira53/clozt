@@ -1,50 +1,80 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'package:clozt/data/in_memory_wardrobe_repository.dart';
 import 'package:clozt/data/wardrobe_repository.dart';
+import 'package:clozt/data/wardrobe_repository_factory.dart';
 import 'package:clozt/models/garment.dart';
 
 final wardrobeRepositoryProvider = Provider<WardrobeRepository>((ref) {
-  return InMemoryWardrobeRepository();
+  return createWardrobeRepository();
 });
 
-final wardrobeProvider = NotifierProvider<WardrobeNotifier, List<Garment>>(
+final wardrobeProvider = AsyncNotifierProvider<WardrobeNotifier, List<Garment>>(
   WardrobeNotifier.new,
 );
 
-class WardrobeNotifier extends Notifier<List<Garment>> {
+class WardrobeNotifier extends AsyncNotifier<List<Garment>> {
   @override
-  List<Garment> build() => ref.watch(wardrobeRepositoryProvider).getAll();
+  Future<List<Garment>> build() =>
+      ref.watch(wardrobeRepositoryProvider).getAll();
 
-  void add({
+  Future<void> add({
     required String name,
     required String category,
     required String color,
     required String warmth,
     required String formality,
+    String? photoPath,
   }) {
-    final garment = ref.read(wardrobeRepositoryProvider).add(
+    return _add(
       name: name,
       category: category,
       color: color,
       warmth: warmth,
       formality: formality,
+      photoPath: photoPath,
     );
-    state = [...state, garment];
   }
 
-  void toggleLaundry(String id) {
-    final garment = findGarment(state, id);
+  Future<void> _add({
+    required String name,
+    required String category,
+    required String color,
+    required String warmth,
+    required String formality,
+    String? photoPath,
+  }) async {
+    final garment = await ref.read(wardrobeRepositoryProvider).add(
+      name: name,
+      category: category,
+      color: color,
+      warmth: warmth,
+      formality: formality,
+      photoPath: photoPath,
+    );
+    state = AsyncData([...state.requireValue, garment]);
+  }
+
+  Future<void> updateGarment(Garment garment) async {
+    final updated = await ref.read(wardrobeRepositoryProvider).update(garment);
+    state = AsyncData([
+      for (final item in state.requireValue)
+        if (item.id == updated.id) updated else item,
+    ]);
+  }
+
+  Future<void> toggleLaundry(String id) async {
+    final current = state.requireValue;
+    final garment = findGarment(current, id);
     if (garment == null) {
       return;
     }
 
-    final updatedGarment = ref.read(wardrobeRepositoryProvider).update(
+    final updatedGarment = await ref.read(wardrobeRepositoryProvider).update(
       garment.copyWith(isInLaundry: !garment.isInLaundry),
     );
-    state = [
-      for (final currentGarment in state)
+    state = AsyncData([
+      for (final currentGarment in current)
         if (currentGarment.id == id) updatedGarment else currentGarment,
-    ];
+    ]);
   }
 }

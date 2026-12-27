@@ -18,6 +18,12 @@ GoRouter createRouter({String initialLocation = '/'}) {
             builder: (context, state) => const AddGarmentScreen(),
           ),
           GoRoute(
+            path: 'garments/:id/edit',
+            builder: (context, state) => GarmentEditRoute(
+              garmentId: state.pathParameters['id']!,
+            ),
+          ),
+          GoRoute(
             path: 'garments/:id',
             builder: (context, state) =>
                 GarmentDetailScreen(garmentId: state.pathParameters['id']!),

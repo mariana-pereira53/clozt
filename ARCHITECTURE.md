@@ -1,6 +1,6 @@
 # Clozt architecture
 
-> **Status:** The Sprint 2 vertical slice is implemented: an in-memory wardrobe, Riverpod shared state, and ID-based `go_router` navigation. The photo/AI and recommendation flows remain proposed and require validation.
+> **Status:** Wardrobe add/edit/tag, local photo capture/import, laundry availability, local persistence, Riverpod state, and ID-based `go_router` navigation are implemented for mobile. Weather, calendar, AI tagging, and outfit recommendations remain proposed.
 
 ## Flutter layers
 
@@ -18,7 +18,7 @@ Dependencies point strictly downward: App -> UI -> State -> Data -> Models, with
 | State | Owner | Location |
 | --- | --- | --- |
 | Shared wardrobe list | `WardrobeNotifier` exposes the list through `wardrobeProvider` | `lib/state/` |
-| Stored garments and deterministic IDs | `InMemoryWardrobeRepository` is exposed through `wardrobeRepositoryProvider` | `lib/data/` |
+| Stored garments and deterministic IDs | `LocalWardrobeRepository` persists garment metadata in app-private storage on mobile; web uses in-memory storage | `lib/data/` |
 | Local form state | `_AddGarmentScreenState` owns its controllers, form key, and selected dropdown values | `lib/screens/add_garment_screen.dart` |
 
 ## Routes
@@ -27,17 +27,18 @@ Dependencies point strictly downward: App -> UI -> State -> Data -> Models, with
 | --- | --- | --- |
 | `/` | `WardrobeScreen` | Displays the shared wardrobe and navigation to add or inspect garments. |
 | `/add` | `AddGarmentScreen` | Adds a garment through the shared notifier. |
+| `/garments/:id/edit` | `AddGarmentScreen` | Edits a garment's name, photo, and tags. |
 | `/garments/:id` | `GarmentDetailScreen` | Displays a garment by ID and toggles its laundry status. |
 | Unknown paths | `NotFoundScreen` | Handles unmatched routes and invalid garment IDs. |
 
 ## Implemented Sprint 2 data flow
 
-1. `WardrobeNotifier` initializes `wardrobeProvider` from `InMemoryWardrobeRepository`.
-2. On add, `_AddGarmentScreenState` validates and submits local form values to `WardrobeNotifier.add`.
-3. The repository assigns the next deterministic ID (`garment-1`, `garment-2`, ...), stores the new `Garment`, and returns it.
-4. `WardrobeNotifier` assigns a new wardrobe list containing the returned garment; it never mutates the existing provider state in place.
-5. On laundry toggle, `GarmentDetailScreen` asks `WardrobeNotifier.toggleLaundry` to find the garment by ID, copy it with the reversed `isInLaundry` value, and persist the update through the repository.
-6. The notifier replaces the matching item in a newly assigned list. Unknown IDs are ignored without changing state.
+1. `WardrobeNotifier` loads the closet through `LocalWardrobeRepository` on mobile; the repository reads a JSON file in app-private storage.
+2. On add or edit, the form validates and submits local values, tags, and an optional photo path.
+3. Selected photos are copied into app-private storage; no photo is sent to a server by the current implementation.
+4. The repository writes garment metadata and photo paths locally. New garments receive a deterministic ID not already in use.
+5. On laundry toggle, `WardrobeNotifier` copies the garment with the reversed availability value and persists it locally.
+6. The notifier publishes a new immutable list. Unknown IDs are ignored without changing state.
 
 ## Planned target data flow
 

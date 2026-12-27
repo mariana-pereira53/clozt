@@ -1,17 +1,45 @@
 # Clozt architecture
 
-> **Status:** Proposed high-level design. No Flutter implementation exists yet; validate framework/plugin choices and the photo/AI boundary before building.
+> **Status:** The Sprint 2 vertical slice is implemented: an in-memory wardrobe, Riverpod shared state, and ID-based `go_router` navigation. The photo/AI and recommendation flows remain proposed and require validation.
 
 ## Flutter layers
 
-- `lib/screens/` - route-level screens and user flows.
-- `lib/widgets/` - reusable presentation components.
-- `lib/models/` - typed domain entities and request/response models (garment, availability, forecast, occasion, outfit).
-- `lib/services/` - persistence, permissions, weather, calendar, recommendation, and backend clients. Keep platform and network details out of widgets.
+- **App** (`lib/main.dart`, `lib/router.dart`) - initializes Riverpod and configures the application router.
+- **UI** (`lib/screens/`, `lib/widgets/`) - route-level screens and reusable presentation components.
+- **State** (`lib/state/`) - hand-declared Riverpod notifiers and shared application state.
+- **Data** (`lib/data/`) - repository interfaces and implementations that persist or retrieve domain data.
+- **Models** (`lib/models/`) - immutable domain entities and request/response models.
+- **Services** (`lib/services/`) - persistence, permissions, weather, calendar, recommendation, and backend clients.
 
-Screens compose widgets and call services; services return typed results and do not own presentation state. Keep wardrobe state and recommendation constraints explicit and testable.
+Dependencies point strictly downward: App -> UI -> State -> Data -> Models, with Services available to the layers that need external I/O. UI must not access repositories directly, and services return typed results without owning presentation state. Keep wardrobe state and recommendation constraints explicit and testable.
 
-## Data flow
+## Where state lives
+
+| State | Owner | Location |
+| --- | --- | --- |
+| Shared wardrobe list | `WardrobeNotifier` exposes the list through `wardrobeProvider` | `lib/state/` |
+| Stored garments and deterministic IDs | `InMemoryWardrobeRepository` is exposed through `wardrobeRepositoryProvider` | `lib/data/` |
+| Local form state | `_AddGarmentScreenState` owns its controllers, form key, and selected dropdown values | `lib/screens/add_garment_screen.dart` |
+
+## Routes
+
+| Route | Screen | Purpose |
+| --- | --- | --- |
+| `/` | `WardrobeScreen` | Displays the shared wardrobe and navigation to add or inspect garments. |
+| `/add` | `AddGarmentScreen` | Adds a garment through the shared notifier. |
+| `/garments/:id` | `GarmentDetailScreen` | Displays a garment by ID and toggles its laundry status. |
+| Unknown paths | `NotFoundScreen` | Handles unmatched routes and invalid garment IDs. |
+
+## Implemented Sprint 2 data flow
+
+1. `WardrobeNotifier` initializes `wardrobeProvider` from `InMemoryWardrobeRepository`.
+2. On add, `_AddGarmentScreenState` validates and submits local form values to `WardrobeNotifier.add`.
+3. The repository assigns the next deterministic ID (`garment-1`, `garment-2`, ...), stores the new `Garment`, and returns it.
+4. `WardrobeNotifier` assigns a new wardrobe list containing the returned garment; it never mutates the existing provider state in place.
+5. On laundry toggle, `GarmentDetailScreen` asks `WardrobeNotifier.toggleLaundry` to find the garment by ID, copy it with the reversed `isInLaundry` value, and persist the update through the repository.
+6. The notifier replaces the matching item in a newly assigned list. Unknown IDs are ignored without changing state.
+
+## Planned target data flow
 
 1. The user captures/selects a garment photo. Save it in app-private device storage; keep the local path/reference in the wardrobe model.
 2. A resized copy of the photo is sent transiently once to the backend proxy for multimodal AI tagging (category, color, warmth, formality) and is discarded immediately without server storage; the user confirms or edits the suggested tags.

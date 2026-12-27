@@ -18,7 +18,7 @@ class AddGarmentScreen extends ConsumerStatefulWidget {
 }
 
 class _AddGarmentScreenState extends ConsumerState<AddGarmentScreen> {
-  static const _categories = ['Top', 'Bottom', 'Outerwear', 'Shoes', 'Dress', 'Accessory'];
+  static const _categories = ['Top', 'Trousers', 'Shoes', 'Coat', 'Accessory'];
   static const _defaultColors = ['Black', 'White', 'Blue', 'Navy', 'Grey', 'Beige'];
   static const _warmthLevels = ['Light', 'Medium', 'Warm'];
   static const _formalityLevels = ['Casual', 'Smart casual', 'Business casual', 'Formal'];
@@ -110,7 +110,13 @@ class _AddGarmentScreenState extends ConsumerState<AddGarmentScreen> {
             photoPath: _photoPath,
           ),
         );
-        if (mounted) context.go('/garments/${original.id}');
+        if (mounted) {
+          if (context.canPop()) {
+            context.pop();
+          } else {
+            context.go('/garments/${original.id}');
+          }
+        }
       } else {
         await notifier.add(
           name: _nameController.text.trim(),
@@ -120,7 +126,13 @@ class _AddGarmentScreenState extends ConsumerState<AddGarmentScreen> {
           formality: _formality,
           photoPath: _photoPath,
         );
-        if (mounted) context.go('/');
+        if (mounted) {
+          if (context.canPop()) {
+            context.pop();
+          } else {
+            context.go('/');
+          }
+        }
       }
     } catch (_) {
       if (mounted) {

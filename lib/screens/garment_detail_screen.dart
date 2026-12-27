@@ -28,7 +28,7 @@ class GarmentDetailScreen extends ConsumerWidget {
             actions: [
               IconButton(
                 tooltip: 'Edit garment',
-                onPressed: () => context.go('/garments/${garment.id}/edit'),
+                onPressed: () => context.push('/garments/${garment.id}/edit'),
                 icon: const Icon(Icons.edit_outlined),
               ),
             ],

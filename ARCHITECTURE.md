@@ -19,16 +19,21 @@ Dependencies point strictly downward: App -> UI -> State -> Data -> Models, with
 | --- | --- | --- |
 | Shared wardrobe list | `WardrobeNotifier` exposes the list through `wardrobeProvider` | `lib/state/` |
 | Stored garments and deterministic IDs | `LocalWardrobeRepository` persists garment metadata in app-private storage on mobile; web uses in-memory storage | `lib/data/` |
+| Theme mode | `AppThemeModeNotifier` owns the current light/dark mode | `lib/state/` |
 | Local form state | `_AddGarmentScreenState` owns its controllers, form key, and selected dropdown values | `lib/screens/add_garment_screen.dart` |
 
 ## Routes
 
 | Route | Screen | Purpose |
 | --- | --- | --- |
-| `/` | `WardrobeScreen` | Displays the shared wardrobe and navigation to add or inspect garments. |
+| `/` | `WardrobeScreen` | Displays, searches, and filters the user's wardrobe. |
+| `/outfits` | `OutfitsScreen` | Shows the planned outfit, weather, and calendar interface. |
+| `/history` | `HistoryScreen` | Shows recent, worn, favorite, and reserved outfit sections. |
+| `/preferences` | `PreferencesScreen` | Shows manual style tags and the Smart Discovery preview. |
 | `/add` | `AddGarmentScreen` | Adds a garment through the shared notifier. |
 | `/garments/:id/edit` | `AddGarmentScreen` | Edits a garment's name, photo, and tags. |
 | `/garments/:id` | `GarmentDetailScreen` | Displays a garment by ID and toggles its laundry status. |
+| `/profile` | `ProfileScreen` | Displays account and wardrobe summary fields. |
 | Unknown paths | `NotFoundScreen` | Handles unmatched routes and invalid garment IDs. |
 
 ## Implemented Sprint 2 data flow

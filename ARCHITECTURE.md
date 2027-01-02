@@ -1,13 +1,13 @@
 # Clozt architecture
 
-> **Status:** Wardrobe add/edit/tag, local photo capture/import, laundry availability, local persistence, Riverpod state, and ID-based `go_router` navigation are implemented for mobile. Weather, calendar, AI tagging, and outfit recommendations remain proposed.
+> **Status:** Wardrobe add/edit/tag, local photo capture/import, laundry availability, mobile JSON persistence, web in-memory persistence, Riverpod state, and ID-based `go_router` navigation are implemented. Weather, calendar, AI tagging, and outfit recommendations remain proposed.
 
 ## Flutter layers
 
 - **App** (`lib/main.dart`, `lib/router.dart`) - initializes Riverpod and configures the application router.
 - **UI** (`lib/screens/`, `lib/widgets/`) - route-level screens and reusable presentation components.
-- **State** (`lib/state/`) - hand-declared Riverpod notifiers and shared application state.
-- **Data** (`lib/data/`) - repository interfaces and implementations that persist or retrieve domain data.
+- **State** (`lib/state/`) - hand-declared `NotifierProvider` and `AsyncNotifierProvider` state with shared application logic.
+- **Data** (`lib/data/`) - wardrobe repository interfaces plus mobile JSON and web in-memory implementations.
 - **Models** (`lib/models/`) - immutable domain entities and request/response models.
 - **Services** (`lib/services/`) - persistence, permissions, weather, calendar, recommendation, and backend clients.
 
@@ -20,7 +20,7 @@ Dependencies point strictly downward: App -> UI -> State -> Data -> Models, with
 | Shared wardrobe list | `WardrobeNotifier` exposes the list through `wardrobeProvider` | `lib/state/` |
 | Stored garments and deterministic IDs | `LocalWardrobeRepository` persists garment metadata in app-private storage on mobile; web uses in-memory storage | `lib/data/` |
 | Theme mode | `AppThemeModeNotifier` owns the current light/dark mode | `lib/state/` |
-| Local form state | `_AddGarmentScreenState` owns its controllers, form key, and selected dropdown values | `lib/screens/add_garment_screen.dart` |
+| Local form state | `_AddGarmentScreenState` owns its name and color controllers, form key, category/warmth/formality dropdown values, `_photoPath`, `_isSaving`, and `_isPickingPhoto` | `lib/screens/add_garment_screen.dart` |
 
 ## Routes
 
@@ -31,19 +31,19 @@ Dependencies point strictly downward: App -> UI -> State -> Data -> Models, with
 | `/history` | `HistoryScreen` | Shows recent, worn, favorite, and reserved outfit sections. |
 | `/preferences` | `PreferencesScreen` | Shows manual style tags and the Smart Discovery preview. |
 | `/add` | `AddGarmentScreen` | Adds a garment through the shared notifier. |
-| `/garments/:id/edit` | `AddGarmentScreen` | Edits a garment's name, photo, and tags. |
+| `/garments/:id/edit` | `GarmentEditRoute` | Watches `wardrobeProvider`, renders `AddGarmentScreen(garment: garment)` for an existing garment, or `NotFoundScreen` if the ID is missing. |
 | `/garments/:id` | `GarmentDetailScreen` | Displays a garment by ID and toggles its laundry status. |
 | `/profile` | `ProfileScreen` | Displays account and wardrobe summary fields. |
 | Unknown paths | `NotFoundScreen` | Handles unmatched routes and invalid garment IDs. |
 
-## Implemented Sprint 2 data flow
+## Implemented data flow
 
-1. `WardrobeNotifier` loads the closet through `LocalWardrobeRepository` on mobile; the repository reads a JSON file in app-private storage.
+1. Mobile uses `LocalWardrobeRepository`, which reads and writes a JSON file in app-private storage. Web uses `InMemoryWardrobeRepository`; the platform-specific repository is selected through `createWardrobeRepository()`. `WardrobeNotifier.build()` loads the initial list through `wardrobeRepositoryProvider`, and `wardrobeProvider` exposes the async result as `AsyncNotifierProvider<WardrobeNotifier, List<Garment>>`.
 2. On add or edit, the form validates and submits local values, tags, and an optional photo path.
 3. Selected photos are copied into app-private storage; no photo is sent to a server by the current implementation.
 4. The repository writes garment metadata and photo paths locally. New garments receive a deterministic ID not already in use.
 5. On laundry toggle, `WardrobeNotifier` copies the garment with the reversed availability value and persists it locally.
-6. The notifier publishes a new immutable list. Unknown IDs are ignored without changing state.
+6. Add, update, and laundry operations await the repository and publish new immutable list values with `AsyncData`; loading and failure states remain represented by `AsyncValue`, and unknown garment IDs are ignored without changing state.
 
 ## Planned target data flow
 

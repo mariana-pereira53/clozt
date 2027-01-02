@@ -24,56 +24,43 @@ class WardrobeNotifier extends AsyncNotifier<List<Garment>> {
     required String warmth,
     required String formality,
     String? photoPath,
-  }) {
-    return _add(
-      name: name,
-      category: category,
-      color: color,
-      warmth: warmth,
-      formality: formality,
-      photoPath: photoPath,
-    );
-  }
-
-  Future<void> _add({
-    required String name,
-    required String category,
-    required String color,
-    required String warmth,
-    required String formality,
-    String? photoPath,
   }) async {
+    final current = await future;
     final garment = await ref.read(wardrobeRepositoryProvider).add(
-      name: name,
-      category: category,
-      color: color,
-      warmth: warmth,
-      formality: formality,
-      photoPath: photoPath,
-    );
-    state = AsyncData([...state.requireValue, garment]);
+          name: name,
+          category: category,
+          color: color,
+          warmth: warmth,
+          formality: formality,
+          photoPath: photoPath,
+        );
+    final latest = state.hasValue ? state.requireValue : current;
+    state = AsyncData([...latest, garment]);
   }
 
   Future<void> updateGarment(Garment garment) async {
+    final current = await future;
     final updated = await ref.read(wardrobeRepositoryProvider).update(garment);
+    final latest = state.hasValue ? state.requireValue : current;
     state = AsyncData([
-      for (final item in state.requireValue)
+      for (final item in latest)
         if (item.id == updated.id) updated else item,
     ]);
   }
 
   Future<void> toggleLaundry(String id) async {
-    final current = state.requireValue;
-    final garment = findGarment(current, id);
+    final initial = await future;
+    final garment = findGarment(initial, id);
     if (garment == null) {
       return;
     }
 
-    final updatedGarment = await ref.read(wardrobeRepositoryProvider).update(
-      garment.copyWith(isInLaundry: !garment.isInLaundry),
-    );
+    final updatedGarment = await ref
+        .read(wardrobeRepositoryProvider)
+        .update(garment.copyWith(isInLaundry: !garment.isInLaundry));
+    final latest = state.hasValue ? state.requireValue : initial;
     state = AsyncData([
-      for (final currentGarment in current)
+      for (final currentGarment in latest)
         if (currentGarment.id == id) updatedGarment else currentGarment,
     ]);
   }

@@ -12,6 +12,7 @@ class HistoryScreen extends StatelessWidget {
           padding: EdgeInsets.fromLTRB(12, 4, 12, 8),
           child: TabBar(
             isScrollable: true,
+            tabAlignment: TabAlignment.start,
             tabs: [
               Tab(text: 'Recent'),
               Tab(text: 'Worn'),
@@ -41,7 +42,8 @@ class HistoryScreen extends StatelessWidget {
               _HistoryEmptyState(
                 icon: Icons.event_available_outlined,
                 title: 'No reserved outfits',
-                message: 'Reserve an outfit for a specific event when outfit planning is available.',
+                message:
+                    'Reserve an outfit for a specific event when outfit planning is available.',
               ),
             ],
           ),
@@ -52,7 +54,11 @@ class HistoryScreen extends StatelessWidget {
 }
 
 class _HistoryEmptyState extends StatelessWidget {
-  const _HistoryEmptyState({required this.icon, required this.title, required this.message});
+  const _HistoryEmptyState({
+    required this.icon,
+    required this.title,
+    required this.message,
+  });
 
   final IconData icon;
   final String title;

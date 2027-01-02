@@ -14,7 +14,9 @@ Widget _app({String initialLocation = '/'}) => ProviderScope(
 );
 
 void main() {
-  testWidgets('wardrobe filters categories and searches garments', (tester) async {
+  testWidgets('wardrobe filters categories and searches garments', (
+    tester,
+  ) async {
     await tester.pumpWidget(_app());
     await tester.pumpAndSettle();
     expect(find.text('4 pieces · 3 available · 1 in laundry'), findsOneWidget);
@@ -28,7 +30,12 @@ void main() {
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), 'Dark jeans');
     await tester.pumpAndSettle();
-    expect(find.text('Dark jeans'), findsOneWidget);
+    expect(
+      find.byWidgetPredicate(
+        (widget) => widget is Text && widget.data == 'Dark jeans',
+      ),
+      findsOneWidget,
+    );
     expect(find.text('Oxford shirt'), findsNothing);
   });
 
@@ -48,16 +55,37 @@ void main() {
     expect(find.text('4 pieces · 2 available · 2 in laundry'), findsOneWidget);
   });
 
-  testWidgets('adding a garment with a custom color shows it in the wardrobe', (tester) async {
+  testWidgets('adding a garment with a custom color shows it in the wardrobe', (
+    tester,
+  ) async {
     await tester.pumpWidget(_app());
     await tester.pumpAndSettle();
     await tester.tap(find.text('Add piece'));
     await tester.pumpAndSettle();
 
-    await tester.enterText(find.widgetWithText(TextFormField, 'Name'), 'Linen overshirt');
-    await tester.enterText(find.widgetWithText(TextFormField, 'Color'), 'Olive');
-    await tester.ensureVisible(find.text('Save garment'));
-    await tester.tap(find.text('Save garment'));
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Name'),
+      'Linen overshirt',
+    );
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Color'),
+      'Olive',
+    );
+
+    final saveButton = find.text('Save garment');
+    await tester.scrollUntilVisible(
+      saveButton,
+      200,
+      scrollable: find
+          .descendant(
+            of: find.byType(ListView),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    await tester.ensureVisible(saveButton);
+    await tester.pumpAndSettle();
+    await tester.tap(saveButton);
     await tester.pumpAndSettle();
 
     expect(find.text('Linen overshirt'), findsOneWidget);
@@ -72,9 +100,25 @@ void main() {
     await tester.tap(find.byTooltip('Edit garment'));
     await tester.pumpAndSettle();
 
-    await tester.enterText(find.widgetWithText(TextFormField, 'Name'), 'Oxford shirt edited');
-    await tester.ensureVisible(find.text('Save changes'));
-    await tester.tap(find.text('Save changes'));
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Name'),
+      'Oxford shirt edited',
+    );
+
+    final saveButton = find.text('Save changes');
+    await tester.scrollUntilVisible(
+      saveButton,
+      200,
+      scrollable: find
+          .descendant(
+            of: find.byType(ListView),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    await tester.ensureVisible(saveButton);
+    await tester.pumpAndSettle();
+    await tester.tap(saveButton);
     await tester.pumpAndSettle();
 
     expect(find.text('Oxford shirt edited'), findsOneWidget);

@@ -1,15 +1,16 @@
 import 'package:clozt/models/garment.dart';
 
 abstract interface class WardrobeRepository {
-  List<Garment> getAll();
+  Future<List<Garment>> getAll();
 
-  Garment add({
+  Future<Garment> add({
     required String name,
     required String category,
     required String color,
     required String warmth,
     required String formality,
+    String? photoPath,
   });
 
-  Garment update(Garment garment);
+  Future<Garment> update(Garment garment);
 }
